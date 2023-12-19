@@ -1,0 +1,7 @@
+<svg viewBox="0 0 96 64" width="96" height="64" version="1.1" xmlns="http://www.w3.org/2000/svg">
+            <g xmlns="http://www.w3.org/2000/svg" type="tuyuan_chunengzhuangzhi" class="oper-node" onmouseout="onMouseOut(evt, this)" onmouseover="onMouseOver(evt, this)" onmousedown="onMouseDown(evt, this)" transform="matrix(1,0,0,1,28,16)">
+                <g transform="matrix(0.03125,0,0,0.03125,0,0)">
+                    <path fill="#1296db" d="M1295.733912 1023.62979H0V133.645698h194.360087V1.110629h278.582791v132.535069h349.848156V1.110629h278.582791v132.535069H1295.733912v890.26175zM77.744035 948.107014h1146.724512v-745.047H1036.587129V70.524946H894.056399v132.535068H408.156182V70.524946H265.625452v132.535068H77.744035v745.047z m155.488069-391.404194h291.54013v88.387563H233.139552v-88.387563z m537.729574 0h116.616052V442.770788h90.701373v113.654375h116.616052v88.387563h-116.616052v113.654375h-90.701373V644.812726H770.961678v-88.387563z"></path>
+                </g>
+            </g>
+        </svg>
