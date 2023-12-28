@@ -30,8 +30,3 @@ onUnmounted(() => {
   window.$wujie?.bus.$off('setNodeAttrByID');
 });
 </script>
-<style scoped>
-.canvas{
-  height: 80vh !important;
-}
-</style>

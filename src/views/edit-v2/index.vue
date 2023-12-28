@@ -169,16 +169,16 @@ const load_append_toolbar = ref({
           config: { can_zoom: true, have_anchor: true, actual_rect: true },
           display: true,
           event: {
-            mouseover: {
-              "title": "鼠标移入",
-              "val": "$svgEventCallBack('鼠标事件',$svg_item_info.id,'参数一','参数二','...')\n",
-              "type": EConfigItemEventType.Custom
-            },
-            click: {
-              title: '点击',
-              val: "$svgElMessage.success(\"我是点击事件\")\n $svgEventCallBack('点击事件',$svg_item_info.id,$svg_item_info)\n",
-              type: EConfigItemEventType.Custom
-            }
+            // mouseover: {
+            //   "title": "鼠标移入",
+            //   "val": "$svgEventCallBack('鼠标事件',$svg_item_info.id,'参数一','参数二','...')\n",
+            //   "type": EConfigItemEventType.Custom
+            // },
+            // click: {
+            //   title: '点击',
+            //   val: "$svgElMessage.success(\"我是点击事件\")\n $svgEventCallBack('点击事件',$svg_item_info.id,$svg_item_info)\n",
+            //   type: EConfigItemEventType.Custom
+            // }
           }
         },{
           name: 'o1',
