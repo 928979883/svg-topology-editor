@@ -9,9 +9,9 @@ const router = createRouter({
       component: () => import("../views/index.vue"),
     },
     {
-      path: "/edit",
-      name: "edit",
-      component: () => import("../views/edit/index.vue"),
+      path: "/showcase",
+      name: "showcase",
+      component: () => import("../views/showcase/index.vue"),
     },
     {
       path: "/preview",
@@ -19,39 +19,9 @@ const router = createRouter({
       component: () => import("../views/preview/index.vue"),
     },
     {
-      path: "/edit-load",
-      name: "edit-load",
-      component: () => import("../views/edit-load/index.vue"),
-    },
-    {
-      path: "/custom-toolbar",
-      name: "custom-toolbar",
-      component: () => import("../views/custom-toolbar/index.vue"),
-    },
-    {
-      path: "/append-toolbar",
-      name: "append-toolbar",
-      component: () => import("../views/append-toolbar/index.vue"),
-    },
-    {
-      path: "/preview-load",
-      name: "preview-load",
-      component: () => import("../views/preview-load/index.vue"),
-    },
-    {
-      path: "/set-node-attr",
-      name: "set-node-attr",
-      component: () => import("../views/set-node-attr/index.vue"),
-    },
-    {
       path: "/device-bind",
       name: "device-bind",
       component: () => import("../views/device-bind/index.vue"),
-    },
-    {
-      path: "/device-bind-custom",
-      name: "device-bind-custom",
-      component: () => import("../views/device-bind-custom/index.vue"),
     },
     {
       path: "/custom-event",

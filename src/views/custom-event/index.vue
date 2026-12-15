@@ -13,7 +13,6 @@ import { ref, unref } from 'vue';
 import { useRouter } from 'vue-router';
 import { WebtopoSvgEditPro } from 'webtopo-svg-edit-pro';
 import { ElDialog } from 'element-plus';
-import 'webtopo-svg-edit-pro/dist/style.css';
 import Preview from '../preview/index.vue';
 //绘制好图像后请在预览页查看事件调用结果
 const setCustomToolBar = ref<IConfigCenter>({

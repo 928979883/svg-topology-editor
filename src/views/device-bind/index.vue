@@ -12,9 +12,9 @@ import type { IDataModel, IDeviceInfo } from '../../types';
 import { reactive, ref, unref } from 'vue';
 import { useRouter } from 'vue-router';
 import { WebtopoSvgEditPro } from 'webtopo-svg-edit-pro';
-import 'webtopo-svg-edit-pro/dist/style.css';
 import { ElDialog } from 'element-plus';
 import Preview from '../preview/index.vue';
+import { stationDeviceInfo } from '@/mock/devices';
 const router = useRouter();
 const preview_data = ref();
 const dialog_visiable = ref(false);
@@ -57,136 +57,5 @@ const onDeviceBind = (type: number, data: any) => {
   }
 };
 // 把所有设备和已经绑定的设备传递给编辑器
-const deviceInfo = reactive<IDeviceInfo>({
-  device_list: [
-    {
-      id: '1',
-      name: 'a牌-测试001设备',
-      prop_list: [
-        {
-          label: '电压值',
-          value: 'voltage'
-        },
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '2',
-      name: 'a牌-测试002设备',
-      prop_list: [
-        {
-          label: '电压值',
-          value: 'voltage'
-        },
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '3',
-      name: 'a牌-测试003设备',
-      prop_list: [
-        {
-          label: '电压值',
-          value: 'voltage'
-        },
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '4',
-      name: 'a牌-测试004设备',
-      prop_list: [
-        {
-          label: '电压值',
-          value: 'voltage'
-        },
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '5',
-      name: 'a牌-测试005设备',
-      prop_list: [
-        {
-          label: '电压值',
-          value: 'voltage'
-        },
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '6',
-      name: 'b牌-测试001设备',
-      prop_list: [
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '7',
-      name: 'b牌-测试002设备',
-      prop_list: [
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '8',
-      name: 'b牌-测试003设备',
-      prop_list: [
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '9',
-      name: 'b牌-测试004设备',
-      prop_list: [
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    },
-    {
-      id: '10',
-      name: 'b牌-测试005设备',
-      prop_list: [
-        {
-          label: '开关状态',
-          value: 'onOff'
-        }
-      ]
-    }
-  ],
-  bind_device_list: [
-    {
-      bind_node_id: 'el-buttontEsyfrJMBa',
-      bind_node_prop: 'props.plain.default',
-      device_id: '1',
-      device_prop: 'onOff'
-    }
-  ]
-});
+const deviceInfo = reactive<IDeviceInfo>(JSON.parse(JSON.stringify(stationDeviceInfo)));
 </script>

@@ -1,0 +1,665 @@
+/**
+ * 全局设计系统（Apple HIG 风格）
+ * ------------------------------------------------------------------
+ * 目标：统一的字体、配色、圆角、阴影与交互反馈；自动适配深色模式；
+ *      尊重 prefers-reduced-motion；所有可交互元素提供可见焦点态。
+ *
+ * ★ 隔离原则 ★
+ * 第三方编辑器 webtopo-svg-edit-pro 自带完整样式。本文件只允许定义
+ * CSS 变量（不直接作用于元素），所有会影响布局/动画/外观的规则一律
+ * 限定在 .home 与 .showcase 作用域内，确保 13 个原有演示页与 wujie
+ * 通信页面不受任何影响。
+ */
+
+:root {
+  /* —— 字体栈：San Francisco / 系统默认 —— */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+
+  /* —— 低饱和中性色板 —— */
+  --c-bg: #f5f5f7;
+  --c-bg-elevated: #ffffff;
+  --c-text: #1d1d1f;
+  --c-text-secondary: #5b5b60;
+  --c-text-tertiary: #86868b;
+  --c-fill: rgba(120, 120, 128, 0.08);
+  --c-fill-hover: rgba(120, 120, 128, 0.14);
+  --c-separator: rgba(60, 60, 67, 0.12);
+  --c-glass: rgba(255, 255, 255, 0.72);
+  --c-glass-border: rgba(255, 255, 255, 0.6);
+  --c-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --c-shadow-hover: 0 18px 46px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  /* —— 功能色（统一低饱和） —— */
+  --c-accent: #0071e3;
+  --c-accent-hover: #0077ed;
+  --c-accent-soft: rgba(0, 113, 227, 0.1);
+  --c-blue: #0a84ff;
+  --c-indigo: #5e5ce6;
+  --c-teal: #30b0c7;
+  --c-green: #34c759;
+  --c-orange: #ff9f0a;
+  --c-pink: #ff375f;
+
+  /* —— 文字阶梯：次要信息缩小、标题放大，避免零散字号 —— */
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+
+  /* —— 圆角 / 间距 / 动效 —— */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+
+  /* —— 编辑器结构性尺寸：与组件库布局链绑定，值需精确，统一命名消除零散硬编码 —— */
+  --editor-header-h: 56px; /* 顶栏高度，同时用于高度链扣减 */
+  --editor-icon-size: 18px; /* 顶栏图标字号与 SVG 尺寸 */
+  --editor-icon-hit: 32px; /* 顶栏图标点击热区 */
+  --editor-divider-h: 18px; /* 顶栏竖分隔线高度 */
+  --editor-item-h: 34px; /* 组件项高度 */
+  --editor-item-icon: 16px; /* 组件项图标尺寸 */
+  --editor-grid-col: 104px; /* 组件面板两列网格列宽 */
+  --ruler-offset: 18px; /* 标尺原点偏移（覆盖组件库 hashed 变量用） */
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration: 0.24s;
+  --duration-fast: 0.16s;
+
+  /* —— Element Plus / 第三方编辑器主题对齐（全局统一 Apple HIG） —— */
+  --el-color-primary: #0071e3;
+  --el-color-primary-light-3: #4d9bec;
+  --el-color-primary-light-5: #80b8f2;
+  --el-color-primary-light-7: #b3d4f7;
+  --el-color-primary-light-8: #cfe4fa;
+  --el-color-primary-light-9: #e8f2fc;
+  --el-color-primary-dark-2: #005bb8;
+  --el-color-primary-rgb: 0, 113, 227;
+
+  --el-text-color-primary: #1d1d1f;
+  --el-text-color-regular: #5b5b60;
+  --el-text-color-secondary: #86868b;
+  --el-text-color-placeholder: #a1a1a6;
+  --el-text-color-disabled: #c7c7cc;
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f5f5f7;
+  --el-bg-color-overlay: #ffffff;
+  --el-fill-color: rgba(120, 120, 128, 0.08);
+  --el-fill-color-light: rgba(120, 120, 128, 0.06);
+  --el-fill-color-lighter: rgba(120, 120, 128, 0.04);
+  --el-fill-color-blank: #ffffff;
+
+  --el-border-color: rgba(60, 60, 67, 0.14);
+  --el-border-color-light: rgba(60, 60, 67, 0.1);
+  --el-border-color-lighter: rgba(60, 60, 67, 0.07);
+  --el-border-color-extra-light: rgba(60, 60, 67, 0.04);
+
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 999px;
+
+  --el-font-family: var(--font-sans);
+  --el-font-size-base: 13px;
+
+  --el-box-shadow: var(--c-shadow);
+  --el-box-shadow-light: var(--c-shadow);
+  --el-box-shadow-lighter: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+  --el-transition-duration: 0.24s;
+  --el-transition-function-ease-in-out-bezier: var(--ease);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-bg: #000000;
+    --c-bg-elevated: #1c1c1e;
+    --c-text: #f5f5f7;
+    --c-text-secondary: #c7c7cc;
+    --c-text-tertiary: #8e8e93;
+    --c-fill: rgba(120, 120, 128, 0.18);
+    --c-fill-hover: rgba(120, 120, 128, 0.28);
+    --c-separator: rgba(84, 84, 88, 0.55);
+    --c-glass: rgba(28, 28, 30, 0.72);
+    --c-glass-border: rgba(255, 255, 255, 0.1);
+    --c-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.3);
+    --c-shadow-hover: 0 18px 46px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --c-accent: #0a84ff;
+  --c-accent-hover: #409cff;
+  --c-accent-soft: rgba(10, 132, 255, 0.16);
+
+  /* —— Element Plus / 编辑器深色模式对齐 —— */
+  --el-color-primary: #0a84ff;
+  --el-color-primary-light-3: #409cff;
+  --el-color-primary-light-5: #6bb2ff;
+  --el-color-primary-light-7: #9cccff;
+  --el-color-primary-light-8: #b8dcff;
+  --el-color-primary-light-9: #e5f2ff;
+  --el-color-primary-dark-2: #0060c7;
+  --el-color-primary-rgb: 10, 132, 255;
+
+  --el-text-color-primary: #f5f5f7;
+  --el-text-color-regular: #c7c7cc;
+  --el-text-color-secondary: #8e8e93;
+  --el-text-color-placeholder: #6e6e73;
+  --el-text-color-disabled: #48484a;
+
+  --el-bg-color: #1c1c1e;
+  --el-bg-color-page: #000000;
+  --el-bg-color-overlay: #1c1c1e;
+  --el-fill-color: rgba(120, 120, 128, 0.18);
+  --el-fill-color-light: rgba(120, 120, 128, 0.14);
+  --el-fill-color-lighter: rgba(120, 120, 128, 0.1);
+  --el-fill-color-blank: #1c1c1e;
+
+  --el-border-color: rgba(84, 84, 88, 0.55);
+  --el-border-color-light: rgba(84, 84, 88, 0.4);
+  --el-border-color-lighter: rgba(84, 84, 88, 0.28);
+  --el-border-color-extra-light: rgba(84, 84, 88, 0.18);
+}
+}
+
+/* ===== 以下所有规则仅限新页面，绝不触及第三方编辑器 ===== */
+
+.home,
+.showcase,
+.home *,
+.showcase *,
+.home *::before,
+.home *::after,
+.showcase *::before,
+.showcase *::after {
+  box-sizing: border-box;
+}
+
+.home,
+.showcase {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* 统一元素焦点态：键盘可见、鼠标不打扰 */
+.home :where(a, button, input, textarea, select, [tabindex]):focus-visible,
+.showcase :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.home ::selection,
+.showcase ::selection {
+  background: var(--c-accent-soft);
+}
+
+/* 细滚动条 */
+.home ::-webkit-scrollbar,
+.showcase ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.home ::-webkit-scrollbar-thumb,
+.showcase ::-webkit-scrollbar-thumb {
+  background: var(--c-fill-hover);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.home ::-webkit-scrollbar-track,
+.showcase ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 毛玻璃工具类（仅在 scoped 样式中使用） */
+.glass {
+  background: var(--c-glass);
+  border: 1px solid var(--c-glass-border);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* 仅在用户允许时播放动效 —— 限定在新页面，不影响编辑器画布动画 */
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .home *::before,
+  .home *::after,
+  .showcase *,
+  .showcase *::before,
+  .showcase *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==================================================================
+ * 第三方编辑器 webtopo-svg-edit-pro 换肤（全局统一 Apple HIG）
+ * ------------------------------------------------------------------
+ * 说明：本段刻意打破上方“编辑器不受影响”的隔离约定，将所有使用
+ * webtopo 编辑器 / 预览器的页面统一到本项目的设计系统。选择器依赖
+ * 组件库自身的稳定结构类与 scoped 属性，故对所有编辑器页面同时生效。
+ * 画布内的 SVG 图元（.svg-item-*）仅改交互提示色，不改业务颜色。
+ * ================================================================== */
+
+/* 编辑器整体字体与文本色（含无 scoped 的 Element 容器） */
+:where(.el-container, .top-el-header, .bottom-el-footer, .side-nav,
+  .content-left, .canvas-main-pc) {
+  font-family: var(--font-sans);
+  color: var(--c-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 顶栏 / 侧栏 / 页脚：去掉廉价灰线阴影，换成统一分割线 + 中性底色 */
+.top-el-header[data-v-6c896fc5] {
+  height: var(--editor-header-h);
+  background: var(--c-bg-elevated);
+  box-shadow: 0 1px 0 var(--c-separator);
+  margin-bottom: 0;
+  padding: 0 var(--space-3);
+}
+/* 顶栏三组布局：左=页面流程，中=编辑操作，右=数据与帮助；左右各 3 个对齐。
+   打平中间容器后用 flex + order 统一排序，中组首按钮与右组首按钮各用 margin-left:auto 撑开居中。 */
+.top-el-header > div.flex[data-v-6c896fc5] {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start !important;
+  gap: var(--space-1);
+  width: 100%;
+}
+/* 去掉产品标题 */
+.top-el-header .logo-title[data-v-11d954b3] {
+  display: none !important;
+}
+/* 打平中间两层容器，让 12 个按钮直接参与顶栏 flex 排序 */
+.top-el-header > div.flex > div[data-v-11d954b3]:nth-child(2),
+.top-el-header > div.flex > div[data-v-11d954b3]:nth-child(2) > div {
+  display: contents !important;
+}
+/* 左折叠按钮固定在最左 */
+.top-el-header > div.flex > div[data-v-11d954b3]:first-child {
+  order: 0;
+  width: auto !important;
+  min-width: 0;
+}
+/* 右折叠按钮固定在最右 */
+.top-el-header > div.flex > div[data-v-11d954b3]:last-child {
+  order: 90;
+  width: auto !important;
+  min-width: 0;
+}
+/* 左组（页面流程，3 个）：返回 / 保存 / 预览 */
+.top-el-header i[title="返回"] { order: 1; }
+.top-el-header i[title="保存"] { order: 2; }
+.top-el-header i[title="预览"] { order: 3; }
+/* 中组（编辑操作，6 个）：撤销 / 重做 / 清空 / 组件树 / 创建连线 / 对齐。
+   首按钮 margin-left:auto 把整组推到中间。 */
+.top-el-header i[title="撤销 ctrl+z"] { order: 10; }
+.top-el-header i[title="重做 ctrl+shift+z"] { order: 11; }
+.top-el-header i[title="清空 ctrl+delete"] { order: 12; }
+.top-el-header i[title="组件树"] { order: 13; }
+.top-el-header i[title="创建连线"] { order: 14; }
+.top-el-header i[title="对齐"] { order: 15; }
+/* 右组（数据与帮助，3 个）：导入 / 导出 / 常见问题。
+   首按钮 margin-left:auto 把整组推到右侧，与左组数量对齐（3+3）。 */
+.top-el-header i[title="导入数据模型"] { order: 20; }
+.top-el-header i[title="导出数据模型"] { order: 21; }
+.top-el-header i[title="常见问题"] { order: 22; }
+.middle .side-nav[data-v-6c896fc5] {
+  background: var(--c-bg);
+  box-shadow: 0 0 0 1px var(--c-separator);
+}
+/* 页脚（Copyright / 作者链接）无实际作用，整体隐藏 */
+.bottom-el-footer[data-v-6c896fc5] {
+  display: none;
+}
+/* 页脚隐藏后收回预留高度，让画布区铺满视口（原 calc 为 100vh-100px，含页脚 40px） */
+.middle[data-v-6c896fc5],
+.elscrooll-pc[data-v-6c896fc5] {
+  height: calc(100vh - var(--editor-header-h));
+}
+.middle.main[data-v-6c896fc5] {
+  background: var(--c-bg-elevated);
+  /* 去掉画布左右留白，画布与两侧面板贴合（侧栏已用 1px 分隔线勾边） */
+  margin: 0;
+  padding: 0;
+  /* 取消弧角：圆角 + overflow:hidden 会裁掉标尺横竖交汇的左上角，破坏标尺效果 */
+  border-radius: 0;
+  box-shadow: var(--c-shadow);
+  overflow: hidden;
+}
+
+/* ——— 顶栏：产品名 / 图标 / 分隔线精修 ——— */
+.top-el-header .logo-title[data-v-11d954b3] {
+  font-family: var(--font-sans);
+  font-size: var(--text-base) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  color: var(--c-text) !important;
+  white-space: nowrap;
+}
+
+/* 顶栏所有图标统一为 18px、次级色、32px 圆角热区、hover 灰底、激活主色 */
+.top-el-header i.el-icon[data-v-11d954b3] {
+  font-size: var(--editor-icon-size) !important;
+  color: var(--c-text-secondary) !important;
+  width: var(--editor-icon-hit) !important;
+  height: var(--editor-icon-hit) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: var(--radius-sm) !important;
+  margin: 0 !important;
+  transition: background-color var(--duration) var(--ease),
+    color var(--duration) var(--ease), transform var(--duration) var(--ease);
+}
+.top-el-header i.el-icon[data-v-11d954b3] svg {
+  width: var(--editor-icon-size);
+  height: var(--editor-icon-size);
+}
+/* 抵消组件库原有的 ml-5px / ml-20px，统一间距由 gap 控制 */
+.top-el-header i.el-icon[data-v-11d954b3].ml-5px,
+.top-el-header i.el-icon[data-v-11d954b3].ml-20px {
+  margin-left: 0 !important;
+}
+/* 中组、右组首按钮用来撑开三组；提高优先级盖过上面的 ml-5px / ml-20px 抵消 */
+.top-el-header > div.flex[data-v-6c896fc5] i[title="撤销 ctrl+z"],
+.top-el-header > div.flex[data-v-6c896fc5] i[title="导入数据模型"] {
+  margin-left: auto !important;
+}
+.top-el-header i.icon-normal[data-v-11d954b3]:hover,
+.top-el-header i.el-icon[data-v-11d954b3]:hover {
+  background: var(--c-fill) !important;
+  color: var(--c-accent) !important;
+}
+.top-el-header i.icon-normal[data-v-11d954b3]:active,
+.top-el-header i.el-icon[data-v-11d954b3]:active {
+  transform: scale(0.92);
+}
+.top-el-header i.icon-select[data-v-11d954b3] {
+  background: var(--c-accent-soft) !important;
+  color: var(--c-accent) !important;
+  border-bottom: 0 !important;
+}
+.top-el-header i.icon-disable[data-v-11d954b3] {
+  color: var(--c-text-tertiary) !important;
+  opacity: 0.5;
+}
+/* 顶栏竖向分隔线：两端分组布局下隐藏，间距统一由 flex gap 控制 */
+.top-el-header .el-divider--vertical[data-v-11d954b3] {
+  display: none !important;
+}
+
+/* ——— 左侧组件面板：标签 / 分组标题 / 组件项 ——— */
+/* “组件库 :” 标签 */
+.source-repo[data-v-7e1f6ecd] {
+  /* 组件库默认给了 italic，中文斜体发虚，这里纠正为正体 */
+  font-style: normal !important;
+  font-size: var(--text-sm) !important;
+  font-weight: 600 !important;
+  color: var(--c-text-secondary) !important;
+  letter-spacing: 0.01em;
+}
+/* 面板顶部距 */
+.content-left[data-v-7e1f6ecd] {
+  padding: var(--space-2) var(--space-3) var(--space-5);
+}
+/* 折叠分组：背景由 Element 变量控制。去掉原生白块，融入侧栏灰底 */
+.content-left {
+  --el-collapse-header-bg-color: transparent;
+  --el-collapse-content-bg-color: transparent;
+  --el-collapse-border-color: var(--c-separator);
+}
+.content-left .el-collapse {
+  border-top: 0;
+  border-bottom: 0;
+}
+/* 折叠分组标题（通用 / 电力系统 / 水务系统 / 其它）：小号半粗、次级色、字距 */
+.content-left .el-collapse-item__header {
+  font-size: var(--text-sm) !important;
+  font-weight: 600 !important;
+  color: var(--c-text-secondary) !important;
+  letter-spacing: 0.02em;
+  height: var(--space-6) !important;
+  padding: 0 var(--space-1) !important;
+  background-color: transparent !important;
+}
+.content-left .el-collapse-item__wrap {
+  background-color: transparent !important;
+}
+.content-left .el-collapse-item__header i,
+.content-left .el-collapse-item__arrow {
+  color: var(--c-text-tertiary) !important;
+}
+/* 分组内容区：左右留白，避免元素贴边 */
+.content-left .el-collapse-item__content {
+  padding: 0 0 var(--space-1);
+}
+/* 组件项组：统一网格间距 */
+.component-group[data-v-7e1f6ecd] {
+  gap: var(--space-2) !important;
+  padding: var(--space-1) 0 var(--space-3) !important;
+}
+.component-item[data-v-7e1f6ecd] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--space-2) !important;
+  padding: 0 var(--space-2) !important;
+  width: 100% !important;
+  height: var(--editor-item-h) !important;
+  /* 抵消 windi 的 ml-*，间距统一由 .component-group 的 gap 提供，保持两列并排 */
+  margin: 0 !important;
+  border: 1px solid var(--c-separator) !important;
+  border-radius: var(--radius-sm) !important;
+  background: var(--c-bg-elevated) !important;
+  font-size: var(--text-sm);
+  color: var(--c-text);
+  transition: background-color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease), box-shadow var(--duration) var(--ease),
+    transform var(--duration) var(--ease);
+}
+/* 可拖拽外层：两列布局的关键（flex-wrap 排的是 .ideal，不是 component-item） */
+.component-group .ideal[data-v-7e1f6ecd] {
+  width: var(--editor-grid-col);
+  flex: 0 0 var(--editor-grid-col);
+}
+.component-item[data-v-7e1f6ecd] i.el-icon {
+  flex: 0 0 auto !important;
+  font-size: var(--editor-item-icon) !important;
+}
+/* 文字块：不撑破固定宽度，过长省略 */
+.component-item[data-v-7e1f6ecd] > div {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.component-item[data-v-7e1f6ecd] svg {
+  width: var(--editor-item-icon) !important;
+  height: var(--editor-item-icon) !important;
+}
+.component-item[data-v-7e1f6ecd]:hover {
+  border-color: var(--c-accent) !important;
+  background: var(--c-accent-soft) !important;
+  box-shadow: var(--c-shadow);
+  transform: translateY(-1px);
+}
+
+/* ——— 右侧属性面板：标题 / 表单标签 / 控件 ——— */
+.side-nav:last-child .font-bold {
+  font-size: var(--text-base) !important;
+  font-weight: 600 !important;
+  color: var(--c-text) !important;
+  letter-spacing: -0.01em;
+  margin-left: var(--space-3) !important;
+}
+.side-nav .el-divider--horizontal {
+  margin: var(--space-3) 0 !important;
+  background: var(--c-separator) !important;
+  opacity: 1;
+}
+.side-nav:last-child .ml-1 {
+  margin-left: var(--space-3) !important;
+}
+.side-nav .el-form-item {
+  margin-bottom: var(--space-3) !important;
+}
+.side-nav .el-form-item__label {
+  font-size: var(--text-sm) !important;
+  font-weight: 400 !important;
+  color: var(--c-text-secondary) !important;
+  line-height: var(--space-6) !important;
+}
+.side-nav .el-form-item__content {
+  line-height: var(--space-6) !important;
+}
+/* 数字输入框 / 颜色选择器：圆角与高度统一 */
+.side-nav .el-input-number,
+.side-nav .el-input__wrapper,
+.side-nav .el-color-picker__trigger {
+  border-radius: var(--radius-sm) !important;
+}
+.side-nav .el-input-number__decrease,
+.side-nav .el-input-number__increase {
+  background: var(--c-fill) !important;
+  color: var(--c-text-secondary) !important;
+}
+.side-nav .el-input-number__decrease:hover,
+.side-nav .el-input-number__increase:hover {
+  color: var(--c-accent) !important;
+  background: var(--c-accent-soft) !important;
+}
+/* 开关：对齐项目主色 */
+.side-nav .el-switch__core {
+  --el-switch-on-color: var(--c-accent);
+}
+
+/* 画布内交互提示线：青/绿 → Apple 蓝（仅提示，不改图元填充） */
+.svg-item-none[data-v-e7ec835e]:hover,
+.svg-item-none[data-v-512a1bca]:hover {
+  outline: 2px solid var(--c-accent);
+}
+.svg-item-move[data-v-e7ec835e],
+.svg-item-move[data-v-512a1bca] {
+  outline: 2px dashed var(--c-accent);
+}
+.svg-item-select[data-v-e7ec835e],
+.svg-item-select[data-v-512a1bca] {
+  outline: 2px solid var(--c-accent);
+}
+.contextMenu p[data-v-e7ec835e]:hover,
+.contextMenu p[data-v-512a1bca]:hover {
+  background-color: var(--c-accent);
+}
+.contextMenu[data-v-6c896fc5] {
+  border-radius: var(--radius-sm);
+  box-shadow: var(--c-shadow-hover);
+  overflow: hidden;
+}
+
+/* 细滚动条同步到编辑器面板 */
+.elscrooll-pc::-webkit-scrollbar,
+.side-nav ::-webkit-scrollbar {
+  width: var(--space-2);
+  height: var(--space-2);
+}
+.elscrooll-pc::-webkit-scrollbar-thumb,
+.side-nav ::-webkit-scrollbar-thumb {
+  background: var(--c-fill-hover);
+  border-radius: var(--space-2);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.elscrooll-pc::-webkit-scrollbar-track,
+.side-nav ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ——— 画布标尺：去掉粗灰条，刻度直接贴画布，消除左侧空白灰块 ——— */
+/* 标尺刻度条 .vue-ruler-h/.vue-ruler-v 自带刻度背景图；外层 bg-gray-300
+   容器铺满整条宽度，但刻度因画布原点偏移从中间才开始，左侧留一大截空灰条。
+   将外层灰底透明化，只保留刻度区，空条即消失。 */
+.vue-ruler-wrapper .bg-gray-300 {
+  background-color: transparent !important;
+  --tw-bg-opacity: 0;
+}
+.vue-ruler-h,
+.vue-ruler-v {
+  opacity: 1;
+}
+/* 标尺底/侧边保留一像素分隔线，勾勒刻度区边界 */
+.vue-ruler-wrapper > section > .bg-gray-300:first-child {
+  border-bottom: 1px solid var(--c-separator);
+}
+.vue-ruler-wrapper > section > .bg-gray-300:nth-child(2) {
+  border-right: 1px solid var(--c-separator);
+}
+/* 数字：项目字体 + 次级色 + 稍大 */
+.vue-ruler-h .n,
+.vue-ruler-v .n {
+  font: 10px/1 var(--font-mono) !important;
+  color: var(--c-text-tertiary) !important;
+}
+/* 竖向标尺数字旋转 90°：组件库的 windi .rotate-90 类未随 dist 打包生成，
+   这里补上。transform-origin 用 center 保证旋转后数字中心不跑位。 */
+.vue-ruler-v .n {
+  transform: rotate(-90deg) !important;
+  transform-origin: center !important;
+}
+/* 参考线：主色虚线感 */
+.vue-ruler-ref-line-h,
+.vue-ruler-ref-line-v {
+  opacity: 0.9;
+}
+
+/* ==================================================================
+ * showcase 编辑态：悬浮工具栏回到文档流，编辑器改为相对舞台高度
+ * （编辑器内部默认按 100vh 计算，悬浮栏占位后会溢出，需改相对值）
+ * ================================================================== */
+.showcase--edit .showcase__stage--edit > div,
+.showcase--edit .showcase__stage--edit > div > .el-container {
+  height: 100%;
+}
+/* 56px 顶栏只从“行容器”扣一次；其内部三栏再各扣一次会少 56px，
+   在三栏底部留一条空白。行容器用 calc，三栏子项统一 100% 铺满。 */
+.showcase--edit .showcase__stage--edit .el-container.middle {
+  height: calc(100% - var(--editor-header-h));
+}
+.showcase--edit .showcase__stage--edit .middle.main,
+.showcase--edit .showcase__stage--edit .elscrooll-pc,
+.showcase--edit .showcase__stage--edit .canvas {
+  height: 100%;
+}
+/* 编辑器 v-if 挂载时按全宽初始化标尺容器，之后侧栏出现导致画布溢出右侧、
+   标尺左移留白。强制标尺容器宽度跟随实际画布容器，消除偏移。 */
+.showcase--edit .showcase__stage--edit .vue-ruler-wrapper {
+  width: 100% !important;
+}
+/* 覆盖组件库由 layout_center 算出的标尺原点偏移：让标尺 0 点贴齐画布左上，
+   消除左侧空白。只影响标尺变量，不改画布内容位置。
+   必须全局生效：编辑器的 layout_center 是模块级状态，showcase 传入 x:270/y:280
+   后经 SPA 导航到 edit-v2（data-model 为空）会残留该值，inline 变量变成 288/298，
+   标尺前面空一大截。全局归一到 18px 可同时解决 showcase 与跨页残留。 */
+.vue-ruler-wrapper {
+  --ccf7275c-18___svgEditLayoutStore_center_offset_x____px_: var(--ruler-offset) !important;
+  --ccf7275c-18_svgEditLayoutStore_center_offset_y____px_: var(--ruler-offset) !important;
+}

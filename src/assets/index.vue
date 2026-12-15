@@ -45,5 +45,4 @@
       default: '0'
     }
   });
-  console.log(props, 29);
 </script>
