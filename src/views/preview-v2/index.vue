@@ -32,13 +32,14 @@ const measureViewport = () => {
 };
 
 // 预览组件的平移量是固定值，不会随视口居中；按当前视口计算缩放与 position_center，
-// 让拓扑内容包围盒完整、居中显示。
+// 让拓扑内容包围盒完整、居中显示。独立演示时适当放大上限，避免四周留白过多。
+const PREVIEW_MAX_SCALE = 0.95;
 const default_model = computed(() => {
   const margin = 24;
   const availW = Math.max(0, viewport.value.w - margin * 2);
   const availH = Math.max(0, viewport.value.h - margin * 2);
   const scale = Math.min(
-    smartStationModel.config.scale,
+    PREVIEW_MAX_SCALE,
     availW / smartStationContentSize.w,
     availH / smartStationContentSize.h
   );

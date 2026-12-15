@@ -1,8 +1,8 @@
 <template>
   <div>
     <webtopo-svg-edit-pro @on-return="onReturn" @on-preview="onPreview" @on-save="onSave" @on-device-bind="onDeviceBind"
-      :device-info="deviceInfo"></webtopo-svg-edit-pro>
-    <el-dialog v-model="dialog_visiable" :fullscreen="true" destroy-on-close>
+      :data-model="import_model" :device-info="deviceInfo"></webtopo-svg-edit-pro>
+    <el-dialog v-model="dialog_visiable" class="preview-dialog" :fullscreen="true" destroy-on-close>
       <preview :preview-data="preview_data"></preview>
     </el-dialog>
     <DemoGuide guide-id="device-bind" title="设备绑定 · 实操引导"
@@ -11,27 +11,61 @@
 </template>
 <script setup lang="ts">
 import type { IDataModel, IDeviceInfo } from '../../types';
-import { reactive, ref, unref } from 'vue';
+import { reactive, ref, unref, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { WebtopoSvgEditPro } from 'webtopo-svg-edit-pro';
 import { ElDialog } from 'element-plus';
 import Preview from '../preview/index.vue';
 import DemoGuide from '@/components/DemoGuide.vue';
 import { stationDeviceInfo } from '@/mock/devices';
+import { deviceBindData } from '@/mock/datasets/deviceBind';
+import { activateSidebarTab, clearCanvasSelection, selectCanvasItem } from '@/utils/demoGuideActions';
 
-const guideSteps = [
+const import_model = ref(deviceBindData);
+
+/** 引导第 2~4 步：自动选中预置的进线柜并切到「绑定」页签 */
+const focusBindingStep = () => {
+  selectCanvasItem(['#incoming-1']);
+  nextTick(() => {
+    if (!activateSidebarTab('绑定')) {
+      nextTick(() => activateSidebarTab('绑定'));
+    }
+  });
+};
+
+type GuidePlacement = 'auto' | 'top' | 'bottom' | 'left' | 'right' | 'center';
+const guideSteps: {
+  title: string;
+  description: string;
+  tips?: string[];
+  targets?: string[];
+  placement?: GuidePlacement;
+  onEnter?: () => void;
+  onLeave?: () => void;
+}[] = [
   {
-    title: '拖出图元',
-    description: '从左侧组件库拖一个元件到画布，例如「电力系统 → 断路器」或「通用 → 文字」。',
-    tips: ['组件库顶部可切换分类：svg文件 / 电力系统 / 水务系统 / 其它']
+    title: '认识组件库与画布',
+    description: '画布已预置一台「10kV 进线柜 #1」设备；也可以从左侧组件库拖入其他元件，例如「电力系统 → 断路器」或「通用 → 文字」。',
+    targets: ['.el-container.middle > .side-nav:first-child'],
+    placement: 'right',
+    tips: [
+      '组件库顶部可切换分类：svg文件 / 电力系统 / 水务系统 / 其它',
+      '预置设备已带开关状态和填充色属性，可直接绑定对应测点'
+    ]
   },
   {
-    title: '选中图元并打开「绑定」',
-    description: '单击画布中的元件，在右侧属性面板切换到「绑定」页签。'
+    title: '选中设备并打开「绑定」',
+    description: '单击画布中的「10kV 进线柜 #1」，右侧属性面板会切换到该元件的属性，顶部出现「样式 / 动画 / 绑定 / 事件 / 帧动画」页签（引导已自动帮你选中并切到「绑定」页签）。',
+    targets: ['#incoming-1'],
+    placement: 'top',
+    onEnter: focusBindingStep
   },
   {
     title: '新增一条绑定关系',
-    description: '点「新增」，按顺序选择「设备」「设备属性」「图形属性」：',
+    description: '点右侧「绑定」页签中的「新增」，按顺序选择「设备」「设备属性」「图形属性」：',
+    targets: ['.el-container.middle > .side-nav:last-child'],
+    placement: 'left',
+    onEnter: focusBindingStep,
     tips: [
       '设备：示例数据中的设备，如「10kV 进线柜 #1 · SED-01」',
       '设备属性：该设备的测点，如「A 相电压」「断路器分合」',
@@ -41,11 +75,17 @@ const guideSteps = [
   },
   {
     title: '完成绑定 / 解绑',
-    description: '选好后点该行的「绑定」保存关系，列表会出现已绑定记录（选项变为只读）；点「解绑」即可移除。示例页面通过 onDeviceBind 回调把关系写回设备信息，实际项目在这里对接后端保存。'
+    description: '选好后点该行的「绑定」保存关系，列表会出现已绑定记录（选项变为只读）；点「解绑」即可移除。示例页面通过 onDeviceBind 回调把关系写回设备信息，实际项目在这里对接后端保存。',
+    targets: ['.el-container.middle > .side-nav:last-child'],
+    placement: 'left',
+    onEnter: focusBindingStep,
+    onLeave: clearCanvasSelection
   },
   {
     title: '预览与数据对接',
-    description: '点右上角「预览」可查看当前拓扑画面。示例只演示绑定配置流程，测点实时值需要由你的业务把设备数据源接入后驱动图元。'
+    description: '点右上角「预览」可查看当前拓扑画面。示例只演示绑定配置流程，测点实时值需要由你的业务把设备数据源接入后驱动图元。',
+    targets: ['[title="预览"]'],
+    placement: 'bottom'
   }
 ];
 const router = useRouter();

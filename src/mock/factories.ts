@@ -44,6 +44,20 @@ export function buildAnchors(center: IPoint, width: number, height: number): IAn
 const baseConfig = { can_zoom: true, have_anchor: true, actual_rect: true };
 const noopAnimations = { val: '', delay: 'delay-0s', speed: 'slow', repeat: 'infinite' };
 
+let textMeasureCtx: CanvasRenderingContext2D | null = null;
+/** 用离屏 canvas 估算文字实际渲染宽度（与编辑器导出数据中的 actual_bound 对齐） */
+function measureTextWidth(text: string, fontSize: number, fontFamily = 'Microsoft YaHei'): number {
+  try {
+    if (typeof document === 'undefined') return Math.ceil(text.length * fontSize);
+    if (!textMeasureCtx) textMeasureCtx = document.createElement('canvas').getContext('2d');
+    if (!textMeasureCtx) return Math.ceil(text.length * fontSize);
+    textMeasureCtx.font = `${fontSize}px "${fontFamily}"`;
+    return Math.ceil(textMeasureCtx.measureText(text).width);
+  } catch {
+    return Math.ceil(text.length * fontSize);
+  }
+}
+
 export interface SvgNodeOptions {
   id: string;
   name: string;
@@ -84,7 +98,8 @@ export function svgNode(opts: SvgNodeOptions) {
     scale_x: 1,
     scale_y: 1,
     rotate: 0,
-    actual_bound: { x: width / 2, y: height / 2, width, height },
+    // 编辑器把 96×64 的图元通过 <use> 绘制在本地坐标 (0,0)-(100,100) 内，图形中心固定在 (50,50)
+    actual_bound: { x: 50 - width / 2, y: 50 - height / 2, width, height },
     point_coordinate: buildAnchors(center, width, height),
     temp: { ...center },
     name: opts.name,
@@ -146,6 +161,11 @@ export interface TextNodeOptions {
 /** 生成文字标注节点（type: CustomSvg） */
 export function textNode(opts: TextNodeOptions) {
   const center = { x: opts.x, y: opts.y };
+  const fontSize = opts.fontSize ?? 15;
+  // 自定义文字节点在本地坐标中以 x=50 为左起点、y=55 为基线绘制，actual_bound 按真实文字包围盒计算
+  const textWidth = measureTextWidth(opts.text, fontSize);
+  const textHeight = Math.round(fontSize * 1.3);
+  const textTop = Math.round(55 - fontSize * 1.05);
   return {
     id: opts.id,
     x: opts.x,
@@ -154,7 +174,7 @@ export function textNode(opts: TextNodeOptions) {
     scale_x: 1,
     scale_y: 1,
     rotate: 0,
-    actual_bound: { x: 68, y: 10, width: 136, height: 20 },
+    actual_bound: { x: 50, y: textTop, width: textWidth, height: textHeight },
     point_coordinate: buildAnchors(center, 136, 20),
     temp: { ...center },
     name: 'custom-svg-text',
@@ -174,7 +194,7 @@ export function textNode(opts: TextNodeOptions) {
           { value: 'NSimSun', label: '新宋体' }
         ]
       },
-      fontSize: { title: '文字大小', type: 'InputNumber', val: opts.fontSize ?? 15 },
+      fontSize: { title: '文字大小', type: 'InputNumber', val: fontSize },
       fill: { title: '文字颜色', type: 'Color', val: opts.color ?? '#e8eefc' }
     },
     common_animations: {

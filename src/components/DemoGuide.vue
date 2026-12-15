@@ -9,48 +9,64 @@
       <span>新手指引</span>
     </button>
 
-    <Transition name="guide-fade">
-      <div v-if="visible" class="guide-mask" role="presentation" @click.self="skip">
-        <section class="guide-dialog" role="dialog" aria-modal="true" :aria-label="`${title} 新手指引`">
-          <header class="guide-head">
-            <div class="guide-head__main">
-              <span class="guide-tag">新手引导</span>
-              <h2>{{ title }}</h2>
-              <p v-if="subtitle">{{ subtitle }}</p>
-            </div>
-            <button type="button" class="guide-close" aria-label="关闭新手指引" @click="skip">✕</button>
-          </header>
+    <Transition name="tour-fade">
+      <div v-if="visible" class="tour-root" @wheel.prevent>
+        <!-- 透明捕获层：引导期间阻止点击底层页面 -->
+        <div class="tour-capture"></div>
 
-          <ol class="guide-steps">
-            <li
-              v-for="(step, i) in steps"
-              :key="step.title"
-              :class="['guide-step', { 'guide-step--active': i === stepIndex, 'guide-step--done': i < stepIndex }]"
-            >
-              <button type="button" class="guide-step__btn" :aria-current="i === stepIndex ? 'step' : undefined"
-                @click="stepIndex = i">
-                <span class="guide-step__num">{{ i + 1 }}</span>
-                <span class="guide-step__title">{{ step.title }}</span>
-              </button>
-              <div v-if="i === stepIndex" class="guide-step__body">
-                <p>{{ step.description }}</p>
-                <ul v-if="step.tips?.length" class="guide-step__tips">
-                  <li v-for="tip in step.tips" :key="tip">{{ tip }}</li>
-                </ul>
+        <template v-if="spot">
+          <div class="tour-dim" :style="dimTopStyle"></div>
+          <div class="tour-dim" :style="dimBottomStyle"></div>
+          <div class="tour-dim" :style="dimLeftStyle"></div>
+          <div class="tour-dim" :style="dimRightStyle"></div>
+          <div class="tour-spot" :style="spotStyle" aria-hidden="true"></div>
+        </template>
+        <div v-else class="tour-dim tour-dim--full"></div>
+
+        <section ref="tipRef" class="tour-tip" :class="{ 'is-ready': layoutReady }" :style="tipStyle"
+          role="dialog" aria-modal="true" :aria-label="`${title} 新手指引`">
+          <span v-if="showArrow" class="tour-arrow" :class="`tour-arrow--${arrowSide}`" :style="arrowStyle"
+            aria-hidden="true"></span>
+
+          <div class="tour-scroll">
+            <header class="tour-head">
+              <div class="tour-head__main">
+                <span class="tour-tag">
+                  新手引导 · {{ stepIndex + 1 }} / {{ steps.length }}
+                </span>
+                <h2>{{ currentStep?.title }}</h2>
+                <p v-if="stepIndex === 0 && subtitle" class="tour-subtitle">{{ subtitle }}</p>
               </div>
-            </li>
-          </ol>
+              <button type="button" class="tour-close" aria-label="关闭新手指引" @click="skip">✕</button>
+            </header>
 
-          <footer class="guide-foot">
-            <button type="button" class="guide-link" @click="skip">跳过引导</button>
-            <span class="guide-progress">{{ stepIndex + 1 }} / {{ steps.length }}</span>
-            <div class="guide-nav">
-              <button type="button" class="guide-btn" :disabled="stepIndex === 0" @click="prev">上一步</button>
-              <button type="button" class="guide-btn guide-btn--primary" @click="next">
-                {{ stepIndex === steps.length - 1 ? '开始体验' : '下一步' }}
-              </button>
-            </div>
-          </footer>
+            <p class="tour-desc">{{ currentStep?.description }}</p>
+            <ul v-if="currentStep?.tips?.length" class="tour-tips">
+              <li v-for="item in currentStep.tips" :key="item">{{ item }}</li>
+            </ul>
+
+            <footer class="tour-foot">
+              <button type="button" class="tour-link" @click="skip">跳过引导</button>
+              <div class="tour-dots" role="tablist" aria-label="引导步骤">
+                <button
+                  v-for="(step, i) in steps"
+                  :key="step.title"
+                  type="button"
+                  class="tour-dot"
+                  :class="{ 'is-active': i === stepIndex, 'is-done': i < stepIndex }"
+                  :aria-label="`第 ${i + 1} 步：${step.title}`"
+                  :aria-current="i === stepIndex ? 'step' : undefined"
+                  @click="stepIndex = i"
+                ></button>
+              </div>
+              <div class="tour-nav">
+                <button type="button" class="tour-btn" :disabled="stepIndex === 0" @click="prev">上一步</button>
+                <button type="button" class="tour-btn tour-btn--primary" @click="next">
+                  {{ stepIndex === steps.length - 1 ? '开始体验' : '下一步' }}
+                </button>
+              </div>
+            </footer>
+          </div>
         </section>
       </div>
     </Transition>
@@ -58,12 +74,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
 interface GuideStep {
   title: string;
   description: string;
   tips?: string[];
+  /** 要高亮的区域选择器（可多个，取并集）；找不到时居中展示提示卡片 */
+  targets?: string[];
+  /** 提示卡片相对高亮区域的位置；默认自动判断，center 表示居中覆盖高亮区域 */
+  placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right' | 'center';
+  /** 进入该步骤时执行（例如预选画布元件，让右侧属性面板显示出来） */
+  onEnter?: () => void;
+  /** 离开该步骤或关闭引导时执行（用于还原上一步的界面状态） */
+  onLeave?: () => void;
 }
 
 const props = defineProps<{
@@ -77,13 +101,182 @@ const STORAGE_PREFIX = 'webtopo-guide:';
 const storageKey = computed(() => `${STORAGE_PREFIX}${props.guideId}`);
 const visible = ref(false);
 const stepIndex = ref(0);
+const layoutReady = ref(false);
+const tipRef = ref<HTMLElement | null>(null);
+
+interface SpotRect {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+type ArrowPlacement = 'top' | 'bottom' | 'left' | 'right' | 'center';
+
+const spot = ref<SpotRect | null>(null);
+const tip = ref<{ top: number; left: number; placement: ArrowPlacement; arrowPos: number }>({
+  top: -9999,
+  left: -9999,
+  placement: 'center',
+  arrowPos: 0
+});
+
+const currentStep = computed(() => props.steps[stepIndex.value]);
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
+
+/** 计算当前步骤所有 target 选择器命中元素的并集包围盒 */
+const measureTargets = (step: GuideStep | undefined): SpotRect | null => {
+  if (!step?.targets?.length) return null;
+  const rects: DOMRect[] = [];
+  for (const selector of step.targets) {
+    let els: Element[] = [];
+    try {
+      els = Array.from(document.querySelectorAll(selector));
+    } catch {
+      continue;
+    }
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (r.bottom <= 0 || r.right <= 0 || r.top >= window.innerHeight || r.left >= window.innerWidth) continue;
+      rects.push(r);
+    }
+  }
+  if (!rects.length) return null;
+  const pad = 6;
+  const left = clamp(Math.min(...rects.map((r) => r.left)) - pad, 4, window.innerWidth - 4);
+  const top = clamp(Math.min(...rects.map((r) => r.top)) - pad, 4, window.innerHeight - 4);
+  const right = clamp(Math.max(...rects.map((r) => r.right)) + pad, 4, window.innerWidth - 4);
+  const bottom = clamp(Math.max(...rects.map((r) => r.bottom)) + pad, 4, window.innerHeight - 4);
+  return { left, top, width: right - left, height: bottom - top };
+};
+
+let layoutRaf = 0;
+const scheduleLayout = () => {
+  cancelAnimationFrame(layoutRaf);
+  layoutRaf = requestAnimationFrame(() => {
+    computeLayout();
+  });
+};
+
+const computeLayout = async () => {
+  if (!visible.value) return;
+  layoutReady.value = false;
+  await nextTick();
+  const step = currentStep.value;
+  const rect = measureTargets(step);
+  spot.value = rect;
+
+  // 等高亮/卡片内容渲染后测量卡片尺寸
+  await nextTick();
+  const tipEl = tipRef.value;
+  const tipW = tipEl?.offsetWidth || 380;
+  const tipH = tipEl?.offsetHeight || 220;
+  const margin = 16;
+  const gap = 18;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  const requested = step?.placement || 'auto';
+  let placement: ArrowPlacement;
+  if (requested === 'auto') {
+    if (!rect) {
+      placement = 'center';
+    } else {
+      const spaceBottom = vh - (rect.top + rect.height);
+      const spaceTop = rect.top;
+      const spaceRight = vw - (rect.left + rect.width);
+      const spaceLeft = rect.left;
+      if (spaceBottom >= tipH + gap + margin) placement = 'bottom';
+      else if (spaceTop >= tipH + gap + margin) placement = 'top';
+      else if (spaceRight >= tipW + gap + margin) placement = 'right';
+      else if (spaceLeft >= tipW + gap + margin) placement = 'left';
+      else placement = 'center';
+    }
+  } else if (!rect) {
+    placement = 'center';
+  } else {
+    placement = requested;
+  }
+
+  const targetCenterX = rect ? rect.left + rect.width / 2 : vw / 2;
+  const targetCenterY = rect ? rect.top + rect.height / 2 : vh / 2;
+
+  const positionFor = (p: ArrowPlacement) => {
+    let top = 0;
+    let left = 0;
+    let arrowPos = 0;
+    if (!rect || p === 'center') {
+      const cx = rect ? targetCenterX : vw / 2;
+      const cy = rect ? targetCenterY : vh / 2;
+      left = clamp(cx - tipW / 2, margin, vw - tipW - margin);
+      top = clamp(cy - tipH / 2, margin, vh - tipH - margin);
+      return { top, left, arrowPos };
+    }
+    if (p === 'bottom') {
+      top = rect.top + rect.height + gap;
+      left = clamp(targetCenterX - tipW / 2, margin, vw - tipW - margin);
+      arrowPos = clamp(targetCenterX - left - 7, 18, Math.max(18, tipW - 32));
+      top = Math.min(top, vh - tipH - margin);
+      top = Math.max(margin, top);
+    } else if (p === 'top') {
+      top = rect.top - gap - tipH;
+      left = clamp(targetCenterX - tipW / 2, margin, vw - tipW - margin);
+      arrowPos = clamp(targetCenterX - left - 7, 18, Math.max(18, tipW - 32));
+      top = Math.max(margin, Math.min(top, vh - tipH - margin));
+    } else if (p === 'right') {
+      left = rect.left + rect.width + gap;
+      top = clamp(targetCenterY - tipH / 2, margin, vh - tipH - margin);
+      arrowPos = clamp(targetCenterY - top - 7, 18, Math.max(18, tipH - 32));
+      left = clamp(left, margin, vw - tipW - margin);
+    } else if (p === 'left') {
+      left = rect.left - gap - tipW;
+      top = clamp(targetCenterY - tipH / 2, margin, vh - tipH - margin);
+      arrowPos = clamp(targetCenterY - top - 7, 18, Math.max(18, tipH - 32));
+      left = clamp(left, margin, vw - tipW - margin);
+    }
+    return { top, left, arrowPos };
+  };
+
+  const intersectsSpot = (pos: { top: number; left: number }) => {
+    if (!rect) return false;
+    return (
+      pos.left < rect.left + rect.width &&
+      pos.left + tipW > rect.left &&
+      pos.top < rect.top + rect.height &&
+      pos.top + tipH > rect.top
+    );
+  };
+
+  let pos = positionFor(placement);
+  // 窄屏下卡片被夹回视口时可能压住高亮目标，此时换一个不遮挡目标的方向
+  if (placement !== 'center' && rect && intersectsSpot(pos)) {
+    const fallbackOrder: ArrowPlacement[] = (['bottom', 'top', 'right', 'left'] as ArrowPlacement[]).filter(
+      (p) => p !== placement
+    );
+    for (const candidate of fallbackOrder) {
+      const candidatePos = positionFor(candidate);
+      if (!intersectsSpot(candidatePos)) {
+        placement = candidate;
+        pos = candidatePos;
+        break;
+      }
+    }
+  }
+
+  tip.value = { ...pos, placement };
+  layoutReady.value = true;
+};
 
 const open = () => {
   stepIndex.value = 0;
+  layoutReady.value = false;
   visible.value = true;
 };
 
 const close = () => {
+  props.steps[stepIndex.value]?.onLeave?.();
   visible.value = false;
   try {
     window.localStorage.setItem(storageKey.value, 'done');
@@ -120,19 +313,100 @@ const onKeydown = (event: KeyboardEvent) => {
   }
 };
 
+const onViewportChange = () => {
+  if (visible.value) scheduleLayout();
+};
+
+watch([visible, stepIndex], ([isVisible, index], oldValue) => {
+  if (!isVisible) return;
+  const [wasVisible, oldIndex] = oldValue || [false, index];
+  if (wasVisible && oldIndex !== index) {
+    props.steps[oldIndex]?.onLeave?.();
+  }
+  props.steps[index]?.onEnter?.();
+  layoutReady.value = false;
+  scheduleLayout();
+});
+
+const spotStyle = computed(() => {
+  if (!spot.value) return {};
+  return {
+    top: `${spot.value.top}px`,
+    left: `${spot.value.left}px`,
+    width: `${spot.value.width}px`,
+    height: `${spot.value.height}px`
+  };
+});
+
+const dimTopStyle = computed(() => {
+  if (!spot.value) return {};
+  return { left: '0', top: '0', width: '100vw', height: `${spot.value.top}px` };
+});
+const dimBottomStyle = computed(() => {
+  if (!spot.value) return {};
+  const bottomTop = spot.value.top + spot.value.height;
+  return { left: '0', top: `${bottomTop}px`, width: '100vw', height: `${Math.max(0, window.innerHeight - bottomTop)}px` };
+});
+const dimLeftStyle = computed(() => {
+  if (!spot.value) return {};
+  return {
+    left: '0',
+    top: `${spot.value.top}px`,
+    width: `${spot.value.left}px`,
+    height: `${spot.value.height}px`
+  };
+});
+const dimRightStyle = computed(() => {
+  if (!spot.value) return {};
+  const rightLeft = spot.value.left + spot.value.width;
+  return {
+    left: `${rightLeft}px`,
+    top: `${spot.value.top}px`,
+    width: `${Math.max(0, window.innerWidth - rightLeft)}px`,
+    height: `${spot.value.height}px`
+  };
+});
+
+const tipStyle = computed(() => ({
+  top: `${tip.value.top}px`,
+  left: `${tip.value.left}px`
+}));
+
+const showArrow = computed(() => !!spot.value && tip.value.placement !== 'center');
+
+/** 卡片在目标下方时箭头在卡片上边缘，其余方向同理取反 */
+const arrowSide = computed(() => {
+  const sideMap = { bottom: 'top', top: 'bottom', right: 'left', left: 'right' } as const;
+  return sideMap[tip.value.placement as keyof typeof sideMap] || '';
+});
+
+const arrowStyle = computed(() => {
+  if (tip.value.placement === 'top' || tip.value.placement === 'bottom') {
+    return { left: `${tip.value.arrowPos}px` };
+  }
+  return { top: `${tip.value.arrowPos}px` };
+});
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown);
+  window.addEventListener('resize', onViewportChange);
+  window.addEventListener('scroll', onViewportChange, true);
   let seen = false;
   try {
     seen = window.localStorage.getItem(storageKey.value) === 'done';
   } catch {
     seen = false;
   }
-  if (!seen) visible.value = true;
+  if (!seen) {
+    open();
+  }
 });
 
 onUnmounted(() => {
+  cancelAnimationFrame(layoutRaf);
   window.removeEventListener('keydown', onKeydown);
+  window.removeEventListener('resize', onViewportChange);
+  window.removeEventListener('scroll', onViewportChange, true);
 });
 </script>
 
@@ -173,264 +447,262 @@ onUnmounted(() => {
   stroke-linejoin: round;
 }
 
-.guide-mask {
+.tour-root {
   position: fixed;
   inset: 0;
-  z-index: 4000;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(8, 12, 22, 0.5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-
-.guide-dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(560px, 100%);
-  max-height: calc(100vh - 48px);
-  overflow: auto;
-  border: 1px solid var(--c-separator);
-  border-radius: var(--radius-lg);
-  background: var(--c-bg-elevated);
-  color: var(--c-text);
-  box-shadow: var(--c-shadow-hover);
+  z-index: 100000;
   font-family: var(--font-sans);
 }
+.tour-capture {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+}
+.tour-dim {
+  position: fixed;
+  z-index: 100001;
+  background: rgba(8, 12, 22, 0.64);
+  pointer-events: none;
+}
+.tour-dim--full {
+  inset: 0;
+}
+.tour-spot {
+  position: fixed;
+  z-index: 100002;
+  border: 2px solid var(--c-accent);
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.22), 0 0 24px rgba(10, 132, 255, 0.35);
+  pointer-events: none;
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+}
 
-.guide-head {
+.tour-tip {
+  position: fixed;
+  z-index: 100003;
+  width: min(400px, calc(100vw - 32px));
+  padding: 18px 20px 16px;
+  border: 1px solid var(--c-separator);
+  border-radius: 16px;
+  background: var(--c-bg-elevated);
+  color: var(--c-text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+.tour-scroll {
+  max-height: calc(100vh - 68px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.tour-tip.is-ready {
+  opacity: 1;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--c-bg-elevated);
+  border: 1px solid var(--c-separator);
+  transform: rotate(45deg);
+  z-index: 1;
+}
+.tour-arrow--top {
+  top: -8px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.tour-arrow--bottom {
+  bottom: -8px;
+  border-left: 0;
+  border-top: 0;
+}
+.tour-arrow--left {
+  left: -8px;
+  border-right: 0;
+  border-top: 0;
+}
+.tour-arrow--right {
+  right: -8px;
+  border-left: 0;
+  border-bottom: 0;
+}
+
+.tour-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 22px 24px 16px;
-  border-bottom: 1px solid var(--c-separator);
+  gap: 12px;
 }
-.guide-head__main {
+.tour-head__main {
   min-width: 0;
 }
-.guide-tag {
+.tour-tag {
   display: inline-block;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-.guide-head h2 {
-  margin: 10px 0 0;
-  font-size: 20px;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-}
-.guide-head p {
+.tour-head h2 {
   margin: 8px 0 0;
-  color: var(--c-text-secondary);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
-.guide-close {
+.tour-subtitle {
+  margin: 6px 0 0;
+  color: var(--c-text-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.tour-close {
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border: 0;
   border-radius: 999px;
   background: var(--c-fill);
   color: var(--c-text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
   transition: background 0.2s ease, color 0.2s ease;
 }
-.guide-close:hover {
+.tour-close:hover {
   background: var(--c-fill-hover);
   color: var(--c-text);
 }
 
-.guide-steps {
-  margin: 0;
-  padding: 14px 16px;
-  list-style: none;
-}
-.guide-step + .guide-step {
-  margin-top: 6px;
-}
-.guide-step__btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--c-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-.guide-step__btn:hover {
-  background: var(--c-fill);
-}
-.guide-step--active .guide-step__btn {
-  border-color: var(--c-accent-soft);
-  background: var(--c-accent-soft);
-}
-.guide-step__num {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--c-fill);
-  color: var(--c-text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-}
-.guide-step--active .guide-step__num {
-  background: var(--c-accent);
-  color: #fff;
-}
-.guide-step--done .guide-step__num {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-}
-.guide-step__title {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.guide-step--active .guide-step__title {
-  color: var(--c-accent);
-}
-.guide-step__body {
-  padding: 2px 12px 8px 48px;
-}
-.guide-step__body p {
-  margin: 0;
+.tour-desc {
+  margin: 10px 0 0;
   color: var(--c-text-secondary);
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.65;
 }
-.guide-step__tips {
-  margin: 8px 0 0;
-  padding: 10px 12px 10px 24px;
-  border-radius: var(--radius-sm);
+.tour-tips {
+  margin: 10px 0 0;
+  padding: 10px 12px 10px 26px;
+  border-radius: 10px;
   background: var(--c-fill);
   color: var(--c-text-secondary);
-  font-size: 12px;
-  line-height: 1.7;
+  font-size: 12.5px;
+  line-height: 1.72;
 }
-.guide-step__tips li + li {
-  margin-top: 2px;
+.tour-tips li + li {
+  margin-top: 4px;
+}
+.tour-tips li::marker {
+  color: var(--c-accent);
 }
 
-.guide-foot {
+.tour-foot {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 24px 18px;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--c-separator);
 }
-.guide-link {
-  border: 0;
+.tour-link {
   padding: 0;
+  border: 0;
   background: transparent;
   color: var(--c-text-tertiary);
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 }
-.guide-link:hover {
+.tour-link:hover {
   color: var(--c-text-secondary);
 }
-.guide-progress {
+.tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   margin: 0 auto;
-  color: var(--c-text-tertiary);
-  font-size: 12px;
-  font-family: var(--font-mono);
 }
-.guide-nav {
+.tour-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-fill-hover);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.tour-dot.is-done {
+  background: var(--c-accent-soft);
+}
+.tour-dot.is-active {
+  width: 16px;
+  background: var(--c-accent);
+}
+.tour-nav {
   display: flex;
   gap: 8px;
 }
-.guide-btn {
-  padding: 8px 16px;
+.tour-btn {
+  padding: 7px 14px;
   border: 1px solid var(--c-separator);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   background: var(--c-bg-elevated);
   color: var(--c-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s ease, opacity 0.2s ease;
 }
-.guide-btn:hover:not(:disabled) {
+.tour-btn:hover:not(:disabled) {
   background: var(--c-fill);
 }
-.guide-btn:disabled {
+.tour-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.guide-btn--primary {
+.tour-btn--primary {
   border-color: var(--c-accent);
   background: var(--c-accent);
   color: #fff;
 }
-.guide-btn--primary:hover:not(:disabled) {
+.tour-btn--primary:hover:not(:disabled) {
   background: var(--c-accent);
   opacity: 0.9;
 }
 
-.guide-fade-enter-active,
-.guide-fade-leave-active {
-  transition: opacity 0.2s ease;
+.tour-fade-enter-active,
+.tour-fade-leave-active {
+  transition: opacity 0.18s ease;
 }
-.guide-fade-enter-active .guide-dialog,
-.guide-fade-leave-active .guide-dialog {
-  transition: transform 0.2s ease;
-}
-.guide-fade-enter-from,
-.guide-fade-leave-to {
+.tour-fade-enter-from,
+.tour-fade-leave-to {
   opacity: 0;
-}
-.guide-fade-enter-from .guide-dialog,
-.guide-fade-leave-to .guide-dialog {
-  transform: translateY(8px) scale(0.98);
 }
 
 @media (max-width: 560px) {
-  .guide-mask {
-    padding: 12px;
+  .tour-tip {
+    padding: 14px 16px 12px;
   }
-  .guide-head,
-  .guide-foot {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-  .guide-step__body {
-    padding-left: 16px;
-  }
-  .guide-progress {
+  .tour-dots {
     display: none;
   }
-  .guide-nav {
+  .tour-nav {
     margin-left: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guide-fade-enter-active,
-  .guide-fade-leave-active,
-  .guide-fade-enter-active .guide-dialog,
-  .guide-fade-leave-active .guide-dialog,
+  .tour-fade-enter-active,
+  .tour-fade-leave-active,
+  .tour-spot,
+  .tour-tip,
   .guide-fab {
     transition: none;
   }
