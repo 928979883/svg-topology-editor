@@ -5,6 +5,8 @@
         <el-dialog v-model="dialog_visiable" :fullscreen="true" destroy-on-close>
             <preview :preview-data="preview_data"></preview>
         </el-dialog>
+        <DemoGuide guide-id="custom-event" title="组件事件 · 实操引导"
+            subtitle="给元件配置 click / mouseover 脚本，在预览中触发并观察回调。" :steps="guideSteps" />
     </div>
 </template>
 <script setup lang="ts">
@@ -14,6 +16,39 @@ import { useRouter } from 'vue-router';
 import { WebtopoSvgEditPro } from 'webtopo-svg-edit-pro';
 import { ElDialog } from 'element-plus';
 import Preview from '../preview/index.vue';
+import DemoGuide from '@/components/DemoGuide.vue';
+
+const guideSteps = [
+    {
+        title: '认识示例组件库',
+        description: '左侧组件库已切换为「自定义组件事件」，里面有两个现成示例：',
+        tips: [
+            '「svg」分组 → click测试：点击时弹出提示并回传回调',
+            '「vue组件」分组 → mouseover：鼠标移入时弹出提示并回传回调'
+        ]
+    },
+    {
+        title: '拖出元件到画布',
+        description: '把「click测试」或「mouseover」拖到右侧画布中（两个都拖出来可以对比效果）。'
+    },
+    {
+        title: '查看或修改事件脚本',
+        description: '选中画布上的元件，右侧面板切到「事件」页签。对应事件（click / mouseover）的类型已设为「自定义」，点「编辑自定义函数」可打开代码编辑器修改脚本，点「确认」保存。',
+        tips: [
+            '$svgElMessage.success(...)：弹出页面提示',
+            'console.log($svg_item_info)：打印当前元件 JSON',
+            '$svgEventCallBack(type, id, ...args)：向宿主回传业务回调'
+        ]
+    },
+    {
+        title: '进入预览触发事件',
+        description: '点右上角「预览」打开全屏预览：点击「click测试」图形，或把鼠标移到「mouseover」按钮上。'
+    },
+    {
+        title: '查看触发结果',
+        description: '页面会弹出成功提示；按 F12 打开浏览器控制台，可看到脚本打印的元件信息和「触发了回调事件:回调类型...」日志。关闭预览弹窗即可继续编辑。'
+    }
+];
 //绘制好图像后请在预览页查看事件调用结果
 const setCustomToolBar = ref<IConfigCenter>({
     自定义组件事件: [

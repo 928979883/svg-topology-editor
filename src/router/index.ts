@@ -9,11 +9,6 @@ const router = createRouter({
       component: () => import("../views/index.vue"),
     },
     {
-      path: "/showcase",
-      name: "showcase",
-      component: () => import("../views/showcase/index.vue"),
-    },
-    {
       path: "/preview",
       name: "preview",
       component: () => import("../views/preview/index.vue"),

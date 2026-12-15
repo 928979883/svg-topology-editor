@@ -1,7 +1,16 @@
-export type DemoCategory = 'editor' | 'preview' | 'data' | 'motion';
+export type DemoCategory = 'demo' | 'data' | 'motion';
+
+export interface DemoAction {
+  /** 按钮文案 */
+  label: string;
+  /** 路由 name，与 router/index.ts 保持一致 */
+  name: string;
+  /** 主操作按钮（高亮） */
+  primary?: boolean;
+}
 
 export interface DemoItem {
-  /** 路由 name，与 router/index.ts 保持一致 */
+  /** 默认进入的路由 name；多入口卡片作为主区域点击目标 */
   name: string;
   title: string;
   description: string;
@@ -11,11 +20,12 @@ export interface DemoItem {
   tags: string[];
   /** Bento 网格中的大卡 */
   featured?: boolean;
+  /** 多入口动作；存在时卡片底部展示按钮，点击卡片主体进入 name 对应页面 */
+  actions?: DemoAction[];
 }
 
 export const categoryMeta: Record<DemoCategory, { label: string }> = {
-  editor: { label: '编辑器' },
-  preview: { label: '预览' },
+  demo: { label: '演示示例' },
   data: { label: '数据与设备' },
   motion: { label: '交互与动效' }
 };
@@ -23,30 +33,17 @@ export const categoryMeta: Record<DemoCategory, { label: string }> = {
 /** 首页功能画廊的唯一数据源：新增演示页只需在此追加一项。 */
 export const demos: DemoItem[] = [
   {
-    name: 'showcase',
-    title: '综合示例 · 光储充示范站',
-    description: '一张贴近真实业务的 10kV 配电房拓扑：电流动画、状态开关、实时测点与设备绑定，支持预览与编辑切换。',
-    category: 'editor',
-    icon: 'M3 17l6-6 4 4 8-8M17 7h4v4',
-    tags: ['真实数据', '动画', '设备绑定', '推荐'],
-    featured: true
-  },
-  {
-    name: 'edit-v2',
-    title: '集成版编辑器',
-    description: '完整组件库的组态编辑器：拖拽、连线、锚点吸附、属性面板、帧动画一站式体验。',
-    category: 'editor',
-    icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z',
-    tags: ['60+ 组件', '连线', '属性面板'],
-    featured: true
-  },
-  {
     name: 'preview-v2',
-    title: '集成版预览 / 微前端',
-    description: '面向 wujie 微前端的预览壳，通过事件总线接收数据与设置节点属性。',
-    category: 'preview',
-    icon: 'M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3',
-    tags: ['wujie', '事件总线']
+    title: '光储充示范站 · 预览 / 编辑',
+    description: '一张完整的 10kV 配电房拓扑：电流动画、开关状态、设备测点与事件回调。可以先进入预览看运行效果，也可以直接进入组态编辑器修改图元与接线。',
+    category: 'demo',
+    icon: 'M3 17l6-6 4 4 8-8M17 7h4v4',
+    tags: ['示范站拓扑', '预览', '编辑', '推荐'],
+    featured: true,
+    actions: [
+      { label: '进入预览', name: 'preview-v2', primary: true },
+      { label: '直接编辑', name: 'edit-v2' }
+    ]
   },
   {
     name: 'device-bind',

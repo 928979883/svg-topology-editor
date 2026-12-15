@@ -22,12 +22,14 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { WebtopoSvgEditPro } from 'webtopo-svg-edit-pro';
 import { editV2Toolbar } from '@/mock/datasets/editV2Toolbar';
+import { smartStationData } from '@/mock/smartStation';
+import { stationDeviceInfo } from '@/mock/devices';
 import { ElDialog ,ElButton} from 'element-plus';
 import Preview from '@/views/preview/index.vue';
 
 const load_append_toolbar = ref(editV2Toolbar);
-const import_model = ref();
-const load_device_info = ref();
+const import_model = ref<any>(window.$wujie ? undefined : smartStationData);
+const load_device_info = ref<any>(window.$wujie ? undefined : JSON.parse(JSON.stringify(stationDeviceInfo)));
 const wujie_props = window.$wujie?.props;
 const router = useRouter();
 const dialog_visiable = ref(false);

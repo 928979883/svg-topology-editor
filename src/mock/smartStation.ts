@@ -211,6 +211,10 @@ label('stat-1', '今日发电 8.42 MWh', 280, 918, C.green, 10);
 label('stat-2', '充电量 1.36 MWh', 720, 918, C.green, 10);
 label('stat-3', '储能放电 620 kWh', 1160, 918, C.flow, 10);
 
+/** 拓扑内容在图元视觉坐标系中的包围盒中心与尺寸（调整布局后需同步更新，用于预览视口居中与自适应缩放） */
+export const smartStationContentCenter = { x: 788.5, y: 525.8 };
+export const smartStationContentSize = { w: 1297, h: 900 };
+
 export const smartStationModel = {
   layout_center: { x: 270, y: 280 },
   config: {

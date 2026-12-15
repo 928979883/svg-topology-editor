@@ -7,7 +7,7 @@
  * ★ 隔离原则 ★
  * 第三方编辑器 webtopo-svg-edit-pro 自带完整样式。本文件只允许定义
  * CSS 变量（不直接作用于元素），所有会影响布局/动画/外观的规则一律
- * 限定在 .home 与 .showcase 作用域内，确保 13 个原有演示页与 wujie
+ * 限定在 .home 作用域内，确保 13 个原有演示页与 wujie
  * 通信页面不受任何影响。
  */
 
@@ -175,18 +175,13 @@
 /* ===== 以下所有规则仅限新页面，绝不触及第三方编辑器 ===== */
 
 .home,
-.showcase,
 .home *,
-.showcase *,
 .home *::before,
-.home *::after,
-.showcase *::before,
-.showcase *::after {
+.home *::after {
   box-sizing: border-box;
 }
 
-.home,
-.showcase {
+.home {
   margin: 0;
   background: var(--c-bg);
   color: var(--c-text);
@@ -197,52 +192,36 @@
 }
 
 /* 统一元素焦点态：键盘可见、鼠标不打扰 */
-.home :where(a, button, input, textarea, select, [tabindex]):focus-visible,
-.showcase :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+.home :where(a, button, input, textarea, select, [tabindex]):focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
 
-.home ::selection,
-.showcase ::selection {
+.home ::selection {
   background: var(--c-accent-soft);
 }
 
 /* 细滚动条 */
-.home ::-webkit-scrollbar,
-.showcase ::-webkit-scrollbar {
+.home ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-.home ::-webkit-scrollbar-thumb,
-.showcase ::-webkit-scrollbar-thumb {
+.home ::-webkit-scrollbar-thumb {
   background: var(--c-fill-hover);
   border-radius: 10px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-.home ::-webkit-scrollbar-track,
-.showcase ::-webkit-scrollbar-track {
+.home ::-webkit-scrollbar-track {
   background: transparent;
-}
-
-/* 毛玻璃工具类（仅在 scoped 样式中使用） */
-.glass {
-  background: var(--c-glass);
-  border: 1px solid var(--c-glass-border);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
 }
 
 /* 仅在用户允许时播放动效 —— 限定在新页面，不影响编辑器画布动画 */
 @media (prefers-reduced-motion: reduce) {
   .home *,
   .home *::before,
-  .home *::after,
-  .showcase *,
-  .showcase *::before,
-  .showcase *::after {
+  .home *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -632,33 +611,9 @@
 }
 
 /* ==================================================================
- * showcase 编辑态：悬浮工具栏回到文档流，编辑器改为相对舞台高度
- * （编辑器内部默认按 100vh 计算，悬浮栏占位后会溢出，需改相对值）
+ * 编辑器标尺原点归一到画布左上，消除组件库由 layout_center 算出的
+ * 偏移所导致的左侧空白。仅影响标尺变量，不改画布内容位置。
  * ================================================================== */
-.showcase--edit .showcase__stage--edit > div,
-.showcase--edit .showcase__stage--edit > div > .el-container {
-  height: 100%;
-}
-/* 56px 顶栏只从“行容器”扣一次；其内部三栏再各扣一次会少 56px，
-   在三栏底部留一条空白。行容器用 calc，三栏子项统一 100% 铺满。 */
-.showcase--edit .showcase__stage--edit .el-container.middle {
-  height: calc(100% - var(--editor-header-h));
-}
-.showcase--edit .showcase__stage--edit .middle.main,
-.showcase--edit .showcase__stage--edit .elscrooll-pc,
-.showcase--edit .showcase__stage--edit .canvas {
-  height: 100%;
-}
-/* 编辑器 v-if 挂载时按全宽初始化标尺容器，之后侧栏出现导致画布溢出右侧、
-   标尺左移留白。强制标尺容器宽度跟随实际画布容器，消除偏移。 */
-.showcase--edit .showcase__stage--edit .vue-ruler-wrapper {
-  width: 100% !important;
-}
-/* 覆盖组件库由 layout_center 算出的标尺原点偏移：让标尺 0 点贴齐画布左上，
-   消除左侧空白。只影响标尺变量，不改画布内容位置。
-   必须全局生效：编辑器的 layout_center 是模块级状态，showcase 传入 x:270/y:280
-   后经 SPA 导航到 edit-v2（data-model 为空）会残留该值，inline 变量变成 288/298，
-   标尺前面空一大截。全局归一到 18px 可同时解决 showcase 与跨页残留。 */
 .vue-ruler-wrapper {
   --ccf7275c-18___svgEditLayoutStore_center_offset_x____px_: var(--ruler-offset) !important;
   --ccf7275c-18_svgEditLayoutStore_center_offset_y____px_: var(--ruler-offset) !important;
