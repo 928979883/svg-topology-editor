@@ -10,12 +10,8 @@ jobs:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          curl -sS "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects?per_page=50" \
-            -H "Authorization: Bearer $CF_TOKEN" | head -c 800
-          echo
-          echo "--- create ---"
           curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects" \
             -H "Authorization: Bearer $CF_TOKEN" \
             -H "Content-Type: application/json" \
-            -d '{"name":"zhouyu-christmas-trees","source":{"type":"github","config":{"owner":"928979883","repo":"zhouyu-christmas-trees","deployments_enabled":true,"production_branch":"main"}},"production_branch":"main"}' | head -c 1600
+            -d '{"name":"zhouyu-christmas-trees","production_branch":"main","source":{"type":"github","config":{"owner":"928979883","repo_name":"zhouyu-christmas-trees","production_branch":"main","deployments_enabled":true}}}' | head -c 2400
           echo
