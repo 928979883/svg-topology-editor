@@ -1,0 +1,22 @@
+name: Deploy Christmas Trees to Cloudflare Pages
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create or verify Pages project
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          echo "Checking existing Pages project..."
+          curl -sS "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects/zhouyu-christmas-trees" \
+            -H "Authorization: Bearer $CF_TOKEN" | head -c 1200
+          echo
+          echo "Creating Pages project if missing..."
+          curl -sS -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data '{"name":"zhouyu-christmas-trees","source":{"type":"github","config":{"owner":"928979883","repo":"zhouyu-christmas-trees","deployments_enabled":true,"production_branch":"main","pr_comments_enabled":false}}}' | head -c 1600
+          echo
